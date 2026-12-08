@@ -1,12 +1,13 @@
 #version 330 core
 
-  layout(location = 0) in vec3 aPosition;   // attribute slot 0 of the VAO
-  layout(location = 1) in vec3 aColor;      // attribute slot 1
+  layout(location = 0) in vec3 aPosition;
+  layout(location = 1) in vec3 aNormal;
+  layout(location = 2) in vec2 aUV;
 
-  out vec3 vColor;                          // passed on to the fragment shader
+  out vec2 vUV;
 
   void main()
   {
-      vColor = aColor;
+      vUV = aUV;
       gl_Position = vec4(aPosition, 1.0);   // no camera yet: coordinates go to the screen as-is
   }
