@@ -20,6 +20,7 @@ include(cmake/CompilerWarnings.cmake)
 # --- Application ----------------------------------------------------------------
 add_executable(maze_explorer
     src/main.cpp
+    src/app/Window.cpp
 )
 target_include_directories(maze_explorer PRIVATE src)
 target_link_libraries(maze_explorer PRIVATE
