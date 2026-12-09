@@ -30,6 +30,10 @@ public:
 
     [[nodiscard]] GLFWwindow* handle() const { return m_window.get(); }
 
+    struct FramebufferSize { int width; int height; };
+    
+    [[nodiscard]] FramebufferSize framebufferSize() const;
+
 private:
     /// glfwInit() in the constructor, glfwTerminate() in the destructor.
     struct GlfwLibrary

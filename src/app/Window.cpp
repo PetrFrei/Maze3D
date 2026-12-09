@@ -94,4 +94,11 @@ void Window::pollEvents()
     glfwPollEvents();
 }
 
+Window::FramebufferSize Window::framebufferSize() const
+{
+    FramebufferSize s{};
+    glfwGetFramebufferSize(m_window.get(), &s.width, &s.height);
+    return s;
+}
+
 } // namespace maze

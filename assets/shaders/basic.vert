@@ -4,10 +4,13 @@
   layout(location = 1) in vec3 aNormal;
   layout(location = 2) in vec2 aUV;
 
-  out vec2 vUV;
+  uniform mat4 uViewProjection;
+  uniform mat4 uModel;
+
+  out vec3 vNormal;
 
   void main()
   {
-      vUV = aUV;
-      gl_Position = vec4(aPosition, 1.0);   // no camera yet: coordinates go to the screen as-is
+      vNormal = mat3(uModel) * aNormal;
+      gl_Position = uViewProjection * uModel * vec4(aPosition, 1.0);
   }

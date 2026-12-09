@@ -22,7 +22,9 @@ add_executable(maze_explorer
     src/main.cpp
     src/app/Window.cpp
     src/render/Shader.cpp
-    src/render/Mesh.cpp)
+    src/render/Mesh.cpp
+    src/world/Camera.cpp
+    src/geometry/Primitives.cpp)
 target_include_directories(maze_explorer PRIVATE src)
 target_link_libraries(maze_explorer PRIVATE
     maze_warnings

@@ -1,6 +1,7 @@
 #include "render/Shader.h"
 
 #include <GL/glew.h>
+#include <glm/gtc/type_ptr.hpp>
 
 #include <fstream>
 #include <sstream>
@@ -98,6 +99,13 @@ namespace maze {
     void Shader::use() const
     {
         glUseProgram(m_program);
+    }
+
+    void Shader::setMat4(const char* name, const glm::mat4& m) const
+    {
+        //TODO cache later
+        const GLint loc = glGetUniformLocation(m_program, name);
+        glUniformMatrix4fv(loc, 1, GL_FALSE, glm::value_ptr(m));
     }
 
 } // namespace maze

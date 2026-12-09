@@ -1,6 +1,7 @@
 #pragma once
 
 #include <string>
+#include <glm/fwd.hpp>       // forward-declares glm::mat4, cheap to include
 
 namespace maze {
 
@@ -18,6 +19,8 @@ namespace maze {
         Shader& operator=(Shader&& other) noexcept;
 
         void use() const;
+        /// Call after use()
+        void setMat4(const char* name, const glm::mat4& m) const;
         [[nodiscard]] unsigned int id() const { return m_program; }
 
     private:
