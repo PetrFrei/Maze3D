@@ -17,6 +17,11 @@ option(MAZE_BUILD_TESTS "Build unit tests" ON)
 include(cmake/Dependencies.cmake)
 include(cmake/CompilerWarnings.cmake)
 
+add_library(maze_core STATIC
+      src/core/Maze.cpp)
+target_include_directories(maze_core PUBLIC src)
+target_link_libraries(maze_core PRIVATE maze_warnings)
+
 # --- Application ----------------------------------------------------------------
 add_executable(maze_explorer
     src/main.cpp
@@ -26,9 +31,10 @@ add_executable(maze_explorer
     src/world/Camera.cpp
     src/geometry/Primitives.cpp
     src/app/Input.cpp
-    src/app/Application.cpp)
+    src/app/Application.cpp "src/core/Maze.h" "src/core/Maze.cpp")
 target_include_directories(maze_explorer PRIVATE src)
 target_link_libraries(maze_explorer PRIVATE
+    maze_core
     maze_warnings
     glfw
     libglew_static
@@ -40,3 +46,9 @@ target_compile_definitions(maze_explorer PRIVATE
     MAZE_ASSET_DIR="${CMAKE_CURRENT_SOURCE_DIR}/assets")
 
 set_property(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR} PROPERTY VS_STARTUP_PROJECT maze_explorer)
+
+ # --- Tests ----------------------------------------------------------------------
+ if(MAZE_BUILD_TESTS)
+    enable_testing()
+    add_subdirectory(tests)
+ endif()

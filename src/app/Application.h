@@ -13,10 +13,6 @@ namespace maze{
     {
     public:
         Application();
-
-        // Input keeps a raw pointer into m_window, so a copy or move would leave
-        // it pointing at the wrong window. Window already deletes these, which
-        // deletes them here implicitly. Saying it out loud documents the intent.
         Application(const Application&) = delete;
         Application& operator=(const Application&) = delete;
         Application(Application&&) = delete;
