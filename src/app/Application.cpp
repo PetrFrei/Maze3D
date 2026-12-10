@@ -1,0 +1,96 @@
+#include "app/Application.h"
+
+#include "geometry/Primitives.h"
+
+#include <GL/glew.h>
+#include <GLFW/glfw3.h>
+
+#include <glm/gtc/matrix_transform.hpp>
+
+#include <algorithm>
+#include <string>
+
+namespace maze {
+
+    namespace {
+        constexpr float kMouseSensitivity = 0.1f;   // degrees per pixel
+        constexpr float kMoveSpeed = 3.0f;   // world units (= cells) per second
+        constexpr float kMaxFrameTime = 0.05f;  // seconds; clamp so a stall doesn't teleport you
+
+        std::string assetPath(const char* relative)
+        {
+            return std::string(MAZE_ASSET_DIR) + "/" + relative;
+        }
+    } // namespace
+
+    Application::Application()
+        : m_window(1280, 720, "Maze3D")
+        , m_input(m_window.handle())
+        , m_shader(assetPath("shaders/basic.vert"), assetPath("shaders/basic.frag"))
+        , m_cube(makeCube(1.0f))
+        , m_camera({ 0.0f, 0.0f, 0.0f })
+    {
+        // The context exists by now (m_window was built first), so GL calls are safe.
+        glEnable(GL_DEPTH_TEST);
+        glClearColor(0.02f, 0.02f, 0.03f, 1.0f);
+    }
+
+    void Application::run()
+    {
+        double lastTime = glfwGetTime();
+        while (!m_window.shouldClose()) {
+            const double timeNow = glfwGetTime();
+            const float deltaTime = std::min(static_cast<float>(timeNow - lastTime), kMaxFrameTime);
+            lastTime = timeNow;
+
+            m_window.pollEvents();   // gather OS events
+            m_input.update();        // snapshot them
+            update(deltaTime);       // simulate
+
+            const auto fb = m_window.framebufferSize();
+            if (fb.width == 0 || fb.height == 0) {
+                continue;            // minimised
+            }
+            render(fb.width, fb.height);  // draw into the back buffer
+            m_window.swapBuffers();       // show it
+        }
+    }
+
+    void Application::update(float deltaTime)
+    {
+        if (m_input.isKeyDown(GLFW_KEY_ESCAPE)) {
+            m_window.requestClose();
+        }
+
+        // --- Look ---
+        const glm::vec2 d = m_input.mouseDelta() * kMouseSensitivity;
+        m_camera.rotate(d.x, -d.y);  // minus: screen Y grows down, pitch grows up
+
+        // --- Move ---
+        glm::vec3 movement{ 0.0f };
+        if (m_input.isKeyDown(GLFW_KEY_W)) movement += m_camera.flatForward();
+        if (m_input.isKeyDown(GLFW_KEY_S)) movement -= m_camera.flatForward();
+        if (m_input.isKeyDown(GLFW_KEY_D)) movement += m_camera.flatRight();
+        if (m_input.isKeyDown(GLFW_KEY_A)) movement -= m_camera.flatRight();
+
+        if (glm::dot(movement, movement) > 0.0f) {
+            m_camera.position += glm::normalize(movement) * kMoveSpeed * deltaTime;
+        }
+    }
+
+    void Application::render(int framebufferWidth, int framebufferHeight)
+    {
+        glViewport(0, 0, framebufferWidth, framebufferHeight);
+
+        const float aspect = static_cast<float>(framebufferWidth) / static_cast<float>(framebufferHeight);
+        const glm::mat4 viewProj = m_camera.projectionMatrix(aspect) * m_camera.viewMatrix();
+        const glm::mat4 model = glm::translate(glm::mat4(1.0f), { 0.0f, 0.0f, -3.0f });
+
+        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+        m_shader.use();
+        m_shader.setMat4("uViewProjection", viewProj);
+        m_shader.setMat4("uModel", model);
+        m_cube.draw();
+    }
+
+} // namespace maze
