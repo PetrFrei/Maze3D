@@ -1,6 +1,6 @@
 #include "app/Application.h"
-
-#include "geometry/Primitives.h"
+#include "geometry/MazeMeshBuilder.h"
+#include <vector>
 
 #include <GL/glew.h>
 #include <GLFW/glfw3.h>
@@ -16,6 +16,19 @@ namespace maze {
         constexpr float kMouseSensitivity = 0.1f;   // degrees per pixel
         constexpr float kMoveSpeed = 3.0f;   // world units (= cells) per second
         constexpr float kMaxFrameTime = 0.05f;  // seconds; clamp so a stall doesn't teleport you
+        constexpr float kWallHeight = 1.0f;
+        constexpr float kEyeHeight = 0.5f;
+
+        // Temporary until the maze generator exists
+        const std::vector<std::string> kTestMaze = {
+          "#########",
+          "#...#...#",
+          "#.#.#.#.#",
+          "#.#...#.#",
+          "#.#####.#",
+          "#.......#",
+          "#########",
+        };
 
         std::string assetPath(const char* relative)
         {
@@ -27,8 +40,9 @@ namespace maze {
         : m_window(1280, 720, "Maze3D")
         , m_input(m_window.handle())
         , m_shader(assetPath("shaders/basic.vert"), assetPath("shaders/basic.frag"))
-        , m_cube(makeCube(1.0f))
-        , m_camera({ 0.0f, 0.0f, 0.0f })
+        , m_maze(parseMaze(kTestMaze))
+        , m_walls(buildWallMesh(m_maze, kWallHeight))
+        , m_camera({ 1.5f, kEyeHeight, 1.5f }, 0.0f)
     {
         // The context exists by now (m_window was built first), so GL calls are safe.
         glEnable(GL_DEPTH_TEST);
@@ -90,7 +104,7 @@ namespace maze {
         m_shader.use();
         m_shader.setMat4("uViewProjection", viewProj);
         m_shader.setMat4("uModel", model);
-        m_cube.draw();
+        m_walls.draw();
     }
 
 } // namespace maze

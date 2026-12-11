@@ -5,6 +5,7 @@
 #include "render/Mesh.h"
 #include "render/Shader.h"
 #include "world/Camera.h"
+#include "core/Maze.h"
 
 namespace maze{
 
@@ -32,7 +33,8 @@ namespace maze{
         Window m_window;
         Input  m_input;     // needs m_window.handle()
         Shader m_shader;    // GPU object: must come after m_window
-        Mesh   m_cube;      // GPU object: must come after m_window
+        Maze   m_maze;      // plain data, but must come before m_walls (built from it)
+        Mesh   m_walls;     // GPU object built from m_maze
         Camera m_camera;    // plain data: order doesn't matter
     };
 

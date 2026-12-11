@@ -2,6 +2,7 @@
 
 #include <cstddef>
 #include <vector>
+#include <string>
 
 namespace maze {
 
@@ -39,5 +40,10 @@ namespace maze {
         int m_height;
         std::vector<Cell> m_cells;
     };
+
+    /// Builds a maze from text: '#' is wall, anything else is floor.
+    /// rows[y][x], so each string is one row along X, and the row index is grid y (world z).
+    /// Throws std::invalid_argument if there are no rows or the rows have different lengths.
+    Maze parseMaze(const std::vector<std::string>& rows);
 
 } // namespace maze

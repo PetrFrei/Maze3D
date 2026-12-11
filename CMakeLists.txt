@@ -18,9 +18,13 @@ include(cmake/Dependencies.cmake)
 include(cmake/CompilerWarnings.cmake)
 
 add_library(maze_core STATIC
-      src/core/Maze.cpp)
+      src/core/Maze.cpp
+      src/geometry/MazeMeshBuilder.cpp)
 target_include_directories(maze_core PUBLIC src)
-target_link_libraries(maze_core PRIVATE maze_warnings)
+target_link_libraries(
+    maze_core 
+    PRIVATE maze_warnings
+    PUBLIC  glm::glm)
 
 # --- Application ----------------------------------------------------------------
 add_executable(maze_explorer
@@ -31,7 +35,7 @@ add_executable(maze_explorer
     src/world/Camera.cpp
     src/geometry/Primitives.cpp
     src/app/Input.cpp
-    src/app/Application.cpp "src/core/Maze.h" "src/core/Maze.cpp")
+    src/app/Application.cpp)
 target_include_directories(maze_explorer PRIVATE src)
 target_link_libraries(maze_explorer PRIVATE
     maze_core

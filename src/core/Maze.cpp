@@ -43,4 +43,28 @@ namespace maze {
         return !inBounds(p) || m_cells[getArrayIndex(p)] == Cell::Wall;
     }
 
+    Maze parseMaze(const std::vector<std::string>& rows)
+    {
+        if (rows.empty() || rows.front().empty()) {
+            throw std::invalid_argument("parseMaze: empty maze");
+        }
+        const int width = static_cast<int>(rows.front().size());
+        const int height = static_cast<int>(rows.size());
+
+        //Start with fully filled maze
+        Maze maze(width, height);
+        for (int y = 0; y < height; ++y) {
+            const std::string& row = rows[static_cast<std::size_t>(y)];
+            if (static_cast<int>(row.size()) != width) {
+                throw std::invalid_argument("parseMaze: rows have different lengths");
+            }
+            for (int x = 0; x < width; ++x) {
+                if (row[static_cast<std::size_t>(x)] != '#') {
+                    maze.setCell({ x, y }, Cell::Floor);
+                }
+            }
+        }
+        return maze;
+    }
+
 } // namespace maze
