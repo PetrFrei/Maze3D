@@ -34,7 +34,9 @@ namespace maze{
         Input  m_input;     // needs m_window.handle()
         Shader m_shader;    // GPU object: must come after m_window
         Maze   m_maze;      // plain data, but must come before m_walls (built from it)
-        Mesh   m_walls;     // GPU object built from m_maze
+        Mesh   m_walls;     // GPU objects built from m_maze
+        Mesh   m_floor;
+        Mesh   m_ceiling;
         Camera m_camera;    // plain data: order doesn't matter
     };
 

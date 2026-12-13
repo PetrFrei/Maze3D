@@ -3,6 +3,8 @@
 #include <algorithm>
 
 #include <doctest/doctest.h>
+#include <glm/common.hpp>
+#include <glm/geometric.hpp>
 #include <cmath>
 #include <stdexcept>
 
@@ -17,6 +19,38 @@ namespace {
     GridPos cellAt(const glm::vec3& p)
     {
         return { static_cast<int>(std::floor(p.x)), static_cast<int>(std::floor(p.z)) };
+    }
+
+    /// Every triangle must be counter-clockwise seen from the side its normal points to,
+    /// otherwise back-face culling would remove it.
+    void checkWinding(const MeshData& mesh)
+    {
+        REQUIRE(!mesh.indices.empty());
+        REQUIRE(mesh.indices.size() % 3 == 0);
+        for (std::size_t i = 0; i < mesh.indices.size(); i += 3) {
+            const Vertex& a = mesh.vertices.at(mesh.indices[i]);
+            const Vertex& b = mesh.vertices.at(mesh.indices[i + 1]);
+            const Vertex& c = mesh.vertices.at(mesh.indices[i + 2]);
+            const glm::vec3 facing = glm::cross(b.position - a.position, c.position - a.position);
+            CHECK(glm::dot(facing, a.normal) > 0.0f);
+        }
+    }
+
+    /// One quad over a 5 x 3 grid, at height y, with the given vertical normal.
+    void checkHorizontalQuad(const MeshData& mesh, float y, float normalY)
+    {
+        REQUIRE(faceCount(mesh) == 1);
+        CHECK(mesh.indices.size() == kIndicesPerFace);
+
+        glm::vec3 low = mesh.vertices[0].position;
+        glm::vec3 high = low;
+        for (const Vertex& v : mesh.vertices) {
+            low = glm::min(low, v.position);
+            high = glm::max(high, v.position);
+            CHECK(v.normal.y == doctest::Approx(normalY));
+        }
+        CHECK(low == glm::vec3{ 0.0f, y, 0.0f });
+        CHECK(high == glm::vec3{ 5.0f, y, 3.0f });
     }
 }
 
@@ -75,6 +109,24 @@ TEST_CASE("indices are in range and walls have the requested height")
     float maxY = 0.0f;
     for (const Vertex& v : mesh.vertices) maxY = std::max(maxY, v.position.y);
     CHECK(maxY == doctest::Approx(2.5f));
+}
+
+TEST_CASE("floor covers the whole grid at y = 0 and faces up")
+{
+    checkHorizontalQuad(buildFloorMesh(Maze(5, 3)), 0.0f, 1.0f);   // non-square: catches swapped axes
+}
+
+TEST_CASE("ceiling covers the whole grid at wall height and faces down")
+{
+    checkHorizontalQuad(buildCeilingMesh(Maze(5, 3), 2.5f), 2.5f, -1.0f);
+}
+
+TEST_CASE("every triangle is counter-clockwise seen from its normal side")
+{
+    const Maze maze = parseMaze({ "...", ".#.", "..." });   // a pillar has all 4 wall directions
+    checkWinding(buildWallMesh(maze));
+    checkWinding(buildFloorMesh(maze));
+    checkWinding(buildCeilingMesh(maze));
 }
 
 TEST_CASE("parseMaze rejects ragged rows")

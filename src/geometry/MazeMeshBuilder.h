@@ -11,4 +11,11 @@ namespace maze {
     /// a face only if the neighbour on that side is floor.
     [[nodiscard]] MeshData buildWallMesh(const Maze& maze, float wallHeight = 1.0f);
 
+    /// One quad over the whole grid at y = 0, facing up.
+    [[nodiscard]] MeshData buildFloorMesh(const Maze& maze);
+
+    /// One quad over the whole grid at y = height, facing down.
+    /// Pass the same height as for the walls so they meet.
+    [[nodiscard]] MeshData buildCeilingMesh(const Maze& maze, float height = 1.0f);
+
 } // namespace maze

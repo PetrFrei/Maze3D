@@ -5,7 +5,7 @@
 #include <GL/glew.h>
 #include <GLFW/glfw3.h>
 
-#include <glm/gtc/matrix_transform.hpp>
+#include <glm/mat4x4.hpp>
 
 #include <algorithm>
 #include <string>
@@ -42,10 +42,13 @@ namespace maze {
         , m_shader(assetPath("shaders/basic.vert"), assetPath("shaders/basic.frag"))
         , m_maze(parseMaze(kTestMaze))
         , m_walls(buildWallMesh(m_maze, kWallHeight))
+        , m_floor(buildFloorMesh(m_maze))
+        , m_ceiling(buildCeilingMesh(m_maze, kWallHeight))
         , m_camera({ 1.5f, kEyeHeight, 1.5f }, 0.0f)
     {
         // The context exists by now (m_window was built first), so GL calls are safe.
         glEnable(GL_DEPTH_TEST);
+        glEnable(GL_CULL_FACE);   // GL defaults: cull GL_BACK, front = counter-clockwise
         glClearColor(0.02f, 0.02f, 0.03f, 1.0f);
     }
 
@@ -98,13 +101,15 @@ namespace maze {
 
         const float aspect = static_cast<float>(framebufferWidth) / static_cast<float>(framebufferHeight);
         const glm::mat4 viewProj = m_camera.projectionMatrix(aspect) * m_camera.viewMatrix();
-        const glm::mat4 model = glm::translate(glm::mat4(1.0f), { 0.0f, 0.0f, -3.0f });
+        const glm::mat4 model{ 1.0f };   // identity: the maze meshes are already in world space
 
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
         m_shader.use();
         m_shader.setMat4("uViewProjection", viewProj);
         m_shader.setMat4("uModel", model);
         m_walls.draw();
+        m_floor.draw();
+        m_ceiling.draw();
     }
 
 } // namespace maze
