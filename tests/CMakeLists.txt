@@ -1,5 +1,7 @@
 add_executable(maze_tests
       main.cpp
+      test_collision.cpp
+      test_config.cpp
       test_maze.cpp
       test_maze_generator.cpp
       test_maze_mesh.cpp

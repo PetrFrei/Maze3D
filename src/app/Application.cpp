@@ -1,19 +1,20 @@
 #include "app/Application.h"
-#include "core/MazeGenerator.h"
 #include "core/MazeSearch.h"
-#include "core/Random.h"
 #include "geometry/MazeMeshBuilder.h"
+#include "world/Collision.h"
 
 #include <GL/glew.h>
 #include <GLFW/glfw3.h>
 
+#include <glm/geometric.hpp>
 #include <glm/mat4x4.hpp>
 #include <glm/trigonometric.hpp>
+#include <glm/vec2.hpp>
+#include <glm/vec3.hpp>
 
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
-#include <cstdint>
 #include <iostream>
 #include <string>
 
@@ -25,15 +26,17 @@ namespace maze {
         constexpr float kMaxFrameTime = 0.05f;  // seconds; clamp so a stall doesn't teleport you
         constexpr float kWallHeight = 1.0f;
         constexpr float kEyeHeight = 0.5f;
+        constexpr float kPlayerRadius = 0.2f;   // must be well above the camera's near plane (0.05)
 
-        constexpr int   kMazeCells = 10;     // rooms per side
+        // What resolveMovement relies on. Checked here, where the numbers are chosen.
+        static_assert(kPlayerRadius < 0.5f, "the player must fit in a corridor");
+        static_assert(kMoveSpeed * kMaxFrameTime < 1.0f, "one step must not jump over a wall");
 
-        /// A new maze on every run. The seed is printed so that a maze can be reproduced.
-        Maze createMaze()
+        /// Prints the seed, so that a maze can be replayed with --seed.
+        Maze createMaze(const MazeConfig& config)
         {
-            const std::uint32_t seed = randomSeed();   // put a fixed number here to replay a maze
-            std::cout << "Maze seed: " << seed << '\n';
-            return generateMaze({ kMazeCells, kMazeCells, seed });
+            std::cout << "Maze seed: " << config.seed << '\n';
+            return generateMaze(config);
         }
 
         /// Prints the maze with S on the start and E on the exit.
@@ -69,11 +72,11 @@ namespace maze {
         }
     } // namespace
 
-    Application::Application()
+    Application::Application(const MazeConfig& mazeConfig)
         : m_window(1280, 720, "Maze3D")
         , m_input(m_window.handle())
         , m_shader(assetPath("shaders/basic.vert"), assetPath("shaders/basic.frag"))
-        , m_maze(createMaze())
+        , m_maze(createMaze(mazeConfig))
         , m_exit(findFarthestCell(m_maze, kStartRoom))
         , m_walls(buildWallMesh(m_maze, kWallHeight))
         , m_floor(buildFloorMesh(m_maze))
@@ -127,7 +130,13 @@ namespace maze {
         if (m_input.isKeyDown(GLFW_KEY_A)) movement -= m_camera.flatRight();
 
         if (glm::dot(movement, movement) > 0.0f) {
-            m_camera.position += glm::normalize(movement) * kMoveSpeed * deltaTime;
+            const glm::vec3 step = glm::normalize(movement) * kMoveSpeed * deltaTime;
+
+            // Collision is 2D, on the ground: world x and z. The eye height never changes.
+            const glm::vec2 position = resolveMovement(
+                m_maze, { m_camera.position.x, m_camera.position.z }, { step.x, step.z }, kPlayerRadius);
+            m_camera.position.x = position.x;
+            m_camera.position.z = position.y;
         }
     }
 

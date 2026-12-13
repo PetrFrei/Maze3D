@@ -6,6 +6,7 @@
 #include "render/Shader.h"
 #include "world/Camera.h"
 #include "core/Maze.h"
+#include "core/MazeGenerator.h"
 
 namespace maze{
 
@@ -13,7 +14,7 @@ namespace maze{
     class Application
     {
     public:
-        Application();
+        explicit Application(const MazeConfig& mazeConfig);
         Application(const Application&) = delete;
         Application& operator=(const Application&) = delete;
         Application(Application&&) = delete;
