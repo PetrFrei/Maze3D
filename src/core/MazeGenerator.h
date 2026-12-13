@@ -6,6 +6,9 @@
 
 namespace maze {
 
+    /// Where the player starts. It exists in every maze, because the smallest has one room.
+    constexpr GridPos kStartRoom{ 1, 1 };
+
     struct MazeConfig {
         int cellsX = 10;            // rooms along x (not grid squares)
         int cellsY = 10;            // rooms along y (world z)

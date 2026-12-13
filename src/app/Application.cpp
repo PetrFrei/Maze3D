@@ -1,5 +1,6 @@
 #include "app/Application.h"
 #include "core/MazeGenerator.h"
+#include "core/MazeSearch.h"
 #include "core/Random.h"
 #include "geometry/MazeMeshBuilder.h"
 
@@ -7,8 +8,11 @@
 #include <GLFW/glfw3.h>
 
 #include <glm/mat4x4.hpp>
+#include <glm/trigonometric.hpp>
 
 #include <algorithm>
+#include <cmath>
+#include <cstddef>
 #include <cstdint>
 #include <iostream>
 #include <string>
@@ -28,9 +32,35 @@ namespace maze {
         Maze createMaze()
         {
             const std::uint32_t seed = randomSeed();   // put a fixed number here to replay a maze
-            const Maze maze = generateMaze({ kMazeCells, kMazeCells, seed });
-            std::cout << "Maze seed: " << seed << '\n' << toText(maze) << std::endl;
-            return maze;
+            std::cout << "Maze seed: " << seed << '\n';
+            return generateMaze({ kMazeCells, kMazeCells, seed });
+        }
+
+        /// Prints the maze with S on the start and E on the exit.
+        void printMap(const Maze& maze, GridPos start, GridPos exit)
+        {
+            std::string text = toText(maze);
+            const auto charAt = [&](GridPos p) -> char& {
+                // + 1: every line of the text ends with '\n'
+                return text[static_cast<std::size_t>(p.y * (maze.width() + 1) + p.x)];
+            };
+            charAt(start) = 'S';
+            charAt(exit) = 'E';
+            std::cout << text << std::endl;
+        }
+
+        /// A camera in the middle of the given square, looking down an open corridor.
+        Camera createCamera(const Maze& maze, GridPos start)
+        {
+            const glm::vec3 position{
+                static_cast<float>(start.x) + 0.5f,
+                kEyeHeight,
+                static_cast<float>(start.y) + 0.5f };   // grid y is world z
+
+            // The reverse of flatForward() = (cos yaw, 0, sin yaw).
+            const GridPos direction = findOpenDirection(maze, start);
+            const float yaw = std::atan2(static_cast<float>(direction.y), static_cast<float>(direction.x));
+            return Camera(position, glm::degrees(yaw));
         }
 
         std::string assetPath(const char* relative)
@@ -44,11 +74,14 @@ namespace maze {
         , m_input(m_window.handle())
         , m_shader(assetPath("shaders/basic.vert"), assetPath("shaders/basic.frag"))
         , m_maze(createMaze())
+        , m_exit(findFarthestCell(m_maze, kStartRoom))
         , m_walls(buildWallMesh(m_maze, kWallHeight))
         , m_floor(buildFloorMesh(m_maze))
         , m_ceiling(buildCeilingMesh(m_maze, kWallHeight))
-        , m_camera({ 1.5f, kEyeHeight, 1.5f }, 0.0f)
+        , m_camera(createCamera(m_maze, kStartRoom))
     {
+        printMap(m_maze, kStartRoom, m_exit);
+
         // The context exists by now (m_window was built first), so GL calls are safe.
         glEnable(GL_DEPTH_TEST);
         glEnable(GL_CULL_FACE);   // GL defaults: cull GL_BACK, front = counter-clockwise

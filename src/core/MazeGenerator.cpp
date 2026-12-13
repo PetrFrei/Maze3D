@@ -28,9 +28,8 @@ namespace maze {
         // The path from the first room to where we are now.
         std::vector<GridPos> path;
 
-        const GridPos start{ 1, 1 };
-        maze.setCell(start, Cell::Floor);
-        path.push_back(start);
+        maze.setCell(kStartRoom, Cell::Floor);
+        path.push_back(kStartRoom);
 
         while (!path.empty()) {
             const GridPos current = path.back();
