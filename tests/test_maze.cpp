@@ -52,6 +52,13 @@ TEST_CASE("getCellAtPosition and setCell reject positions outside the grid")
     CHECK_THROWS_AS(m.setCell({ 0, -1 }, Cell::Floor), std::out_of_range);
 }
 
+TEST_CASE("toText writes one line per row, '#' for wall and '.' for floor")
+{
+    const Maze m = maze::parseMaze({ "##.#",
+                                     "#..#" });   // not symmetric: catches swapped axes
+    CHECK(maze::toText(m) == "##.#\n#..#\n");
+}
+
 TEST_CASE("a maze must have a positive size")
 {
     CHECK_THROWS_AS(Maze(0, 5), std::invalid_argument);

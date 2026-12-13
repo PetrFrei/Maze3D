@@ -1,6 +1,7 @@
 #include "app/Application.h"
+#include "core/MazeGenerator.h"
+#include "core/Random.h"
 #include "geometry/MazeMeshBuilder.h"
-#include <vector>
 
 #include <GL/glew.h>
 #include <GLFW/glfw3.h>
@@ -8,6 +9,8 @@
 #include <glm/mat4x4.hpp>
 
 #include <algorithm>
+#include <cstdint>
+#include <iostream>
 #include <string>
 
 namespace maze {
@@ -19,16 +22,16 @@ namespace maze {
         constexpr float kWallHeight = 1.0f;
         constexpr float kEyeHeight = 0.5f;
 
-        // Temporary until the maze generator exists
-        const std::vector<std::string> kTestMaze = {
-          "#########",
-          "#...#...#",
-          "#.#.#.#.#",
-          "#.#...#.#",
-          "#.#####.#",
-          "#.......#",
-          "#########",
-        };
+        constexpr int   kMazeCells = 10;     // rooms per side
+
+        /// A new maze on every run. The seed is printed so that a maze can be reproduced.
+        Maze createMaze()
+        {
+            const std::uint32_t seed = randomSeed();   // put a fixed number here to replay a maze
+            const Maze maze = generateMaze({ kMazeCells, kMazeCells, seed });
+            std::cout << "Maze seed: " << seed << '\n' << toText(maze) << std::endl;
+            return maze;
+        }
 
         std::string assetPath(const char* relative)
         {
@@ -40,7 +43,7 @@ namespace maze {
         : m_window(1280, 720, "Maze3D")
         , m_input(m_window.handle())
         , m_shader(assetPath("shaders/basic.vert"), assetPath("shaders/basic.frag"))
-        , m_maze(parseMaze(kTestMaze))
+        , m_maze(createMaze())
         , m_walls(buildWallMesh(m_maze, kWallHeight))
         , m_floor(buildFloorMesh(m_maze))
         , m_ceiling(buildCeilingMesh(m_maze, kWallHeight))

@@ -67,4 +67,16 @@ namespace maze {
         return maze;
     }
 
+    std::string toText(const Maze& maze)
+    {
+        std::string text;
+        for (int y = 0; y < maze.height(); ++y) {
+            for (int x = 0; x < maze.width(); ++x) {
+                text += maze.isWall({ x, y }) ? '#' : '.';
+            }
+            text += '\n';
+        }
+        return text;
+    }
+
 } // namespace maze

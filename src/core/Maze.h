@@ -46,4 +46,7 @@ namespace maze {
     /// Throws std::invalid_argument if there are no rows or the rows have different lengths.
     Maze parseMaze(const std::vector<std::string>& rows);
 
+    /// The reverse of parseMaze: '#' is wall, '.' is floor, one line per grid row.
+    std::string toText(const Maze& maze);
+
 } // namespace maze

@@ -19,6 +19,7 @@ include(cmake/CompilerWarnings.cmake)
 
 add_library(maze_core STATIC
       src/core/Maze.cpp
+      src/core/MazeGenerator.cpp
       src/geometry/MazeMeshBuilder.cpp)
 target_include_directories(maze_core PUBLIC src)
 target_link_libraries(
