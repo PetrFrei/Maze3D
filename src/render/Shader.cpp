@@ -108,4 +108,10 @@ namespace maze {
         glUniformMatrix4fv(loc, 1, GL_FALSE, glm::value_ptr(m));
     }
 
+    void Shader::setVec3(const char* name, const glm::vec3& v) const
+    {
+        const GLint loc = glGetUniformLocation(m_program, name);
+        glUniform3fv(loc, 1, glm::value_ptr(v));
+    }
+
 } // namespace maze

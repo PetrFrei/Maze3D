@@ -28,6 +28,11 @@ namespace maze {
         constexpr float kEyeHeight = 0.5f;
         constexpr float kPlayerRadius = 0.2f;   // must be well above the camera's near plane (0.05)
 
+        // Base colour of each mesh, as it looks in full light.
+        constexpr glm::vec3 kWallColor{ 0.75f, 0.45f, 0.30f };      // brick
+        constexpr glm::vec3 kFloorColor{ 0.45f, 0.42f, 0.38f };     // stone
+        constexpr glm::vec3 kCeilingColor{ 0.30f, 0.32f, 0.40f };   // cold, darker stone
+
         // What resolveMovement relies on. Checked here, where the numbers are chosen.
         static_assert(kPlayerRadius < 0.5f, "the player must fit in a corridor");
         static_assert(kMoveSpeed * kMaxFrameTime < 1.0f, "one step must not jump over a wall");
@@ -152,8 +157,14 @@ namespace maze {
         m_shader.use();
         m_shader.setMat4("uViewProjection", viewProj);
         m_shader.setMat4("uModel", model);
+        m_shader.setVec3("uLightPosition", m_camera.position);   // the player carries the torch
+
+        // A uniform keeps its value until it is set again, so each colour goes before its draw.
+        m_shader.setVec3("uBaseColor", kWallColor);
         m_walls.draw();
+        m_shader.setVec3("uBaseColor", kFloorColor);
         m_floor.draw();
+        m_shader.setVec3("uBaseColor", kCeilingColor);
         m_ceiling.draw();
     }
 
