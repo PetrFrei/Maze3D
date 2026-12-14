@@ -33,6 +33,10 @@ namespace maze {
         constexpr glm::vec3 kFloorColor{ 0.45f, 0.42f, 0.38f };     // stone
         constexpr glm::vec3 kCeilingColor{ 0.30f, 0.32f, 0.40f };   // cold, darker stone
 
+        // The colour of thick fog, and of the background where nothing is drawn.
+        // One constant for both, so there is no visible edge between them.
+        constexpr glm::vec3 kFogColor{ 0.02f, 0.02f, 0.03f };
+
         // What resolveMovement relies on. Checked here, where the numbers are chosen.
         static_assert(kPlayerRadius < 0.5f, "the player must fit in a corridor");
         static_assert(kMoveSpeed * kMaxFrameTime < 1.0f, "one step must not jump over a wall");
@@ -93,7 +97,7 @@ namespace maze {
         // The context exists by now (m_window was built first), so GL calls are safe.
         glEnable(GL_DEPTH_TEST);
         glEnable(GL_CULL_FACE);   // GL defaults: cull GL_BACK, front = counter-clockwise
-        glClearColor(0.02f, 0.02f, 0.03f, 1.0f);
+        glClearColor(kFogColor.r, kFogColor.g, kFogColor.b, 1.0f);
     }
 
     void Application::run()
@@ -158,6 +162,7 @@ namespace maze {
         m_shader.setMat4("uViewProjection", viewProj);
         m_shader.setMat4("uModel", model);
         m_shader.setVec3("uLightPosition", m_camera.position);   // the player carries the torch
+        m_shader.setVec3("uFogColor", kFogColor);
 
         // A uniform keeps its value until it is set again, so each colour goes before its draw.
         m_shader.setVec3("uBaseColor", kWallColor);
