@@ -86,7 +86,7 @@ namespace maze {
                "  --seed N     replay a maze: the seed is printed at startup (default: random)\n"
                "  --help       show this text\n"
                "\n"
-               "Controls: WASD to walk, mouse to look, Esc to quit\n";
+               "Controls: WASD to walk, mouse to look, M to show or hide the map, Esc to quit\n";
     }
 
 } // namespace maze

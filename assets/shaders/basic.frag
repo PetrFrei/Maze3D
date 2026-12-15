@@ -15,7 +15,7 @@
   const float kTorchStrength = 1.3;         // higher would cut off more of the bright spots at 1.0 (close up, pale mortar already is)
   const float kLinearFalloff = 0.35;
   const float kQuadraticFalloff = 0.15;
-  const float kFogDensity = 0.02;       // about 70% of the colour is left at 5 squares, 4% at 15
+  const float kFogDensity = 0.02;       // 99% of the colour is left at 5 squares, 37% at 50, 2% at 100 (the far plane)
 
   void main()
   {

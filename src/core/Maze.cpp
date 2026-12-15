@@ -34,7 +34,7 @@ namespace maze {
     void Maze::setCell(GridPos p, Cell cell)
     {
         if (!inBounds(p))
-            throw std::out_of_range("Maze::set: position outside the grid");
+            throw std::out_of_range("Maze::setCell: position outside the grid");
         m_cells[getArrayIndex(p)] = cell;
     }
 
