@@ -1,6 +1,8 @@
 #include "app/Application.h"
 #include "core/MazeSearch.h"
+#include "core/Random.h"
 #include "geometry/MazeMeshBuilder.h"
+#include "geometry/Primitives.h"
 #include "world/Collision.h"
 
 #include <GL/glew.h>
@@ -17,6 +19,7 @@
 #include <cstddef>
 #include <iostream>
 #include <string>
+#include <utility>
 
 namespace maze {
 
@@ -33,6 +36,15 @@ namespace maze {
         // The colour of thick fog, and of the background where nothing is drawn.
         // One constant for both, so there is no visible edge between them.
         constexpr glm::vec3 kFogColor{ 0.02f, 0.02f, 0.03f };
+
+        // The exit square glows green and pulses, so it reads as "go here" even in the dark.
+        constexpr glm::vec3 kExitGlow{ 0.15f, 0.9f, 0.35f };
+        constexpr double    kExitPulsesPerSecond = 0.8;
+        constexpr double    kTwoPi = 6.283185307179586;
+
+        // Reaching the exit fades the screen to white, swaps the maze, then fades back.
+        constexpr glm::vec3 kFadeColor{ 1.0f, 1.0f, 1.0f };
+        constexpr float     kFadeSeconds = 0.8f;   // each way
 
         // What resolveMovement relies on. Checked here, where the numbers are chosen.
         static_assert(kPlayerRadius < 0.5f, "the player must fit in a corridor");
@@ -72,28 +84,47 @@ namespace maze {
             return Camera(position, glm::degrees(yaw));
         }
 
+        /// The square the player stands on. floor, not a cast: a cast rounds towards zero.
+        GridPos cellOf(const glm::vec3& position)
+        {
+            return { static_cast<int>(std::floor(position.x)), static_cast<int>(std::floor(position.z)) };
+        }
+
         std::string assetPath(const char* relative)
         {
             return std::string(MAZE_ASSET_DIR) + "/" + relative;
         }
     } // namespace
 
+    Application::Level Application::buildLevel(const MazeConfig& config)
+    {
+        Maze maze = createMaze(config);
+        const GridPos exit = findFarthestCell(maze, kStartRoom);
+        printMap(maze, kStartRoom, exit);
+
+        // The meshes are built first: once maze is moved into the Level, it is empty.
+        Mesh walls(buildWallMesh(maze, kWallHeight));
+        Mesh floor(buildFloorMesh(maze));
+        Mesh ceiling(buildCeilingMesh(maze, kWallHeight));
+        Mesh exitMarker(buildExitMarkerMesh(exit));
+        return Level{ std::move(maze), exit, std::move(walls), std::move(floor),
+                      std::move(ceiling), std::move(exitMarker) };
+    }
+
     Application::Application(const MazeConfig& mazeConfig)
         : m_window(1280, 720, "Maze3D")
         , m_input(m_window.handle())
         , m_shader(assetPath("shaders/basic.vert"), assetPath("shaders/basic.frag"))
+        , m_overlayShader(assetPath("shaders/overlay.vert"), assetPath("shaders/overlay.frag"))
         , m_wallTexture(assetPath("textures/wall.jpg"))
         , m_floorTexture(assetPath("textures/floor.jpg"))
         , m_ceilingTexture(assetPath("textures/ceiling.jpg"))
-        , m_maze(createMaze(mazeConfig))
-        , m_exit(findFarthestCell(m_maze, kStartRoom))
-        , m_walls(buildWallMesh(m_maze, kWallHeight))
-        , m_floor(buildFloorMesh(m_maze))
-        , m_ceiling(buildCeilingMesh(m_maze, kWallHeight))
-        , m_camera(createCamera(m_maze, kStartRoom))
+        , m_screenQuad(makeScreenQuad())
+        , m_mazeConfig(mazeConfig)
+        , m_level(buildLevel(m_mazeConfig))
+        , m_camera(createCamera(m_level.maze, kStartRoom))
+        , m_transition(kFadeSeconds)
     {
-        printMap(m_maze, kStartRoom, m_exit);
-
         // The context exists by now (m_window was built first), so GL calls are safe.
         glEnable(GL_DEPTH_TEST);
         glEnable(GL_CULL_FACE);   // GL defaults: cull GL_BACK, front = counter-clockwise
@@ -143,10 +174,26 @@ namespace maze {
 
             // Collision is 2D, on the ground: world x and z. The eye height never changes.
             const glm::vec2 position = resolveMovement(
-                m_maze, { m_camera.position.x, m_camera.position.z }, { step.x, step.z }, kPlayerRadius);
+                m_level.maze, { m_camera.position.x, m_camera.position.z }, { step.x, step.z }, kPlayerRadius);
             m_camera.position.x = position.x;
             m_camera.position.z = position.y;
         }
+
+        // --- Exit ---
+        if (m_transition.isPlaying() && cellOf(m_camera.position) == m_level.exit) {
+            std::cout << "You found the exit!\n";
+            m_transition.start();
+        }
+        if (m_transition.update(deltaTime)) {
+            startNewMaze();   // the screen is fully covered right now, so the swap isn't seen
+        }
+    }
+
+    void Application::startNewMaze()
+    {
+        m_mazeConfig.seed = randomSeed();          // same size, different maze
+        m_level = buildLevel(m_mazeConfig);        // the old level's GPU buffers are freed here
+        m_camera = createCamera(m_level.maze, kStartRoom);
     }
 
     void Application::render(int framebufferWidth, int framebufferHeight)
@@ -163,16 +210,49 @@ namespace maze {
         m_shader.setMat4("uModel", model);
         m_shader.setVec3("uLightPosition", m_camera.position);   // the player carries the torch
         m_shader.setVec3("uFogColor", kFogColor);
+        m_shader.setVec3("uEmission", glm::vec3{ 0.0f });   // nothing glows but the exit
 
         m_shader.setInt("uTexture", kTextureUnit);
 
         // A texture stays bound until another one replaces it, so each bind goes before its draw.
         m_wallTexture.bind(kTextureUnit);
-        m_walls.draw();
+        m_level.walls.draw();
         m_floorTexture.bind(kTextureUnit);
-        m_floor.draw();
+        m_level.floor.draw();
         m_ceilingTexture.bind(kTextureUnit);
-        m_ceiling.draw();
+        m_level.ceiling.draw();
+
+        // The marker shows the floor's texture underneath its glow, so it looks like a lit floor tile.
+        // The time stays a double until after fmod: a float would lose the fraction after hours.
+        const double phase = std::fmod(glfwGetTime() * kExitPulsesPerSecond, 1.0);
+        const float pulse = 0.75f + 0.25f * static_cast<float>(std::sin(phase * kTwoPi));   // 0.5 .. 1.0
+        m_floorTexture.bind(kTextureUnit);
+        m_shader.setVec3("uEmission", kExitGlow * pulse);
+        m_level.exitMarker.draw();
+
+        const float coverage = m_transition.coverage();
+        if (coverage > 0.0f) {
+            renderOverlay(coverage);
+        }
+    }
+
+    void Application::renderOverlay(float coverage)
+    {
+        // Drawn last, over everything: the depth test would compare it with the maze, so it is off.
+        // Blending mixes it into what is already on screen:
+        //     result = overlay * alpha + screen * (1 - alpha)
+        glDisable(GL_DEPTH_TEST);
+        glEnable(GL_BLEND);
+        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+
+        m_overlayShader.use();
+        m_overlayShader.setVec3("uColor", kFadeColor);
+        m_overlayShader.setFloat("uAlpha", coverage);
+        m_screenQuad.draw();
+
+        // Back to what the maze expects next frame.
+        glDisable(GL_BLEND);
+        glEnable(GL_DEPTH_TEST);
     }
 
 } // namespace maze

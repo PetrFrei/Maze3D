@@ -19,6 +19,10 @@ namespace maze {
 
         constexpr glm::vec3 kUp{ 0.0f, 1.0f, 0.0f };
 
+        // A hundredth of a square: invisible, but far more than the depth buffer can resolve
+        // at any distance where the marker is still in view.
+        constexpr float kMarkerLift = 0.01f;
+
         /// Appends one rectangle that starts at `corner` and spans the two edges.
         /// It is visible from the side that cross(edgeU, edgeV) points to: the corners
         /// corner → +U → +U+V → +V are counter-clockwise seen from there. The normal comes
@@ -97,6 +101,18 @@ namespace maze {
         // X × (+Z) = -Y: faces down. Reversing edgeV is what flips the winding.
         MeshData mesh;
         appendQuad(mesh, { 0.0f, height, 0.0f }, { width, 0.0f, 0.0f }, { 0.0f, 0.0f, depth });
+        return mesh;
+    }
+
+    MeshData buildExitMarkerMesh(GridPos exit)
+    {
+        // Same corner and edge directions as the floor, one square in size. The floor's UV at
+        // this corner differs from ours (0, 0) only by whole numbers, and GL_REPEAT can't tell
+        // whole numbers apart, so the two textures line up exactly.
+        const glm::vec3 corner{ static_cast<float>(exit.x), kMarkerLift, static_cast<float>(exit.y) + 1.0f };
+
+        MeshData mesh;
+        appendQuad(mesh, corner, { 1.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, -1.0f });
         return mesh;
     }
 

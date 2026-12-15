@@ -34,4 +34,18 @@ namespace maze {
         return mesh;
     }
 
+    MeshData makeScreenQuad()
+    {
+        const glm::vec3 facingViewer{ 0.0f, 0.0f, 1.0f };   // unused by the overlay shader
+        MeshData mesh;
+        mesh.vertices = {
+            { { -1.0f, -1.0f, 0.0f }, facingViewer, { 0.0f, 0.0f } },   // bottom left
+            { {  1.0f, -1.0f, 0.0f }, facingViewer, { 1.0f, 0.0f } },   // bottom right
+            { {  1.0f,  1.0f, 0.0f }, facingViewer, { 1.0f, 1.0f } },   // top right
+            { { -1.0f,  1.0f, 0.0f }, facingViewer, { 0.0f, 1.0f } },   // top left
+        };
+        mesh.indices = { 0, 1, 2, 2, 3, 0 };
+        return mesh;
+    }
+
 } // namespace

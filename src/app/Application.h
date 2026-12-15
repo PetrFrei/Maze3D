@@ -6,6 +6,7 @@
 #include "render/Shader.h"
 #include "render/Texture.h"
 #include "world/Camera.h"
+#include "world/ExitTransition.h"
 #include "core/Maze.h"
 #include "core/MazeGenerator.h"
 
@@ -26,6 +27,20 @@ namespace maze{
     private:
         void update(float deltaTime);
         void render(int framebufferWidth, int framebufferHeight);
+        void renderOverlay(float coverage);
+        void startNewMaze();
+
+        /// Everything that belongs to one maze. When the player escapes, the whole Level is
+        /// replaced with one move assignment, and Mesh's move assignment frees the old buffers.
+        struct Level {
+            Maze    maze;
+            GridPos exit;       // found by searching maze
+            Mesh    walls;      // GPU objects built from maze
+            Mesh    floor;
+            Mesh    ceiling;
+            Mesh    exitMarker;
+        };
+        static Level buildLevel(const MazeConfig& config);
 
         // ORDER MATTERS. Members are constructed top to bottom and destroyed
         // bottom to top.
@@ -35,15 +50,15 @@ namespace maze{
         Window m_window;
         Input  m_input;     // needs m_window.handle()
         Shader m_shader;    // GPU object: must come after m_window
-        Texture m_wallTexture;      // GPU objects too
+        Shader m_overlayShader;     // GPU objects too
+        Texture m_wallTexture;
         Texture m_floorTexture;
         Texture m_ceilingTexture;
-        Maze   m_maze;      // plain data, but must come before m_walls (built from it)
-        GridPos m_exit;     // found by searching m_maze, so it must come after it
-        Mesh   m_walls;     // GPU objects built from m_maze
-        Mesh   m_floor;
-        Mesh   m_ceiling;
-        Camera m_camera;    // plain data: order doesn't matter
+        Mesh   m_screenQuad;        // for the fade overlay
+        MazeConfig m_mazeConfig;    // the size of every maze; the seed changes each time
+        Level  m_level;     // GPU objects inside: after m_window. Built from m_mazeConfig
+        Camera m_camera;    // placed in m_level.maze, so it comes after it
+        ExitTransition m_transition;   // plain data: order doesn't matter
     };
 
 } // namespace maze

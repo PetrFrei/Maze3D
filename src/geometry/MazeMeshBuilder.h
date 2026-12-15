@@ -18,4 +18,9 @@ namespace maze {
     /// Pass the same height as for the walls so they meet.
     [[nodiscard]] MeshData buildCeilingMesh(const Maze& maze, float height = 1.0f);
 
+    /// One quad over the exit square, facing up, lifted slightly above the floor so the two
+    /// never tie in the depth test (z-fighting). Its UVs line up with the floor's, so the
+    /// floor's texture continues across it without a seam.
+    [[nodiscard]] MeshData buildExitMarkerMesh(GridPos exit);
+
 } // namespace maze

@@ -23,7 +23,8 @@ add_library(maze_core STATIC
       src/core/MazeGenerator.cpp
       src/core/MazeSearch.cpp
       src/geometry/MazeMeshBuilder.cpp
-      src/world/Collision.cpp)
+      src/world/Collision.cpp
+      src/world/ExitTransition.cpp)
 target_include_directories(maze_core PUBLIC src)
 target_link_libraries(
     maze_core 

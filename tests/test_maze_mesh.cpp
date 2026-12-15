@@ -145,6 +145,29 @@ TEST_CASE("UVs are in world units, so a texture repeats once per cell")
     }
 }
 
+TEST_CASE("the exit marker covers the exit square, just above the floor, facing up")
+{
+    const GridPos exit{ 3, 1 };   // x != y: catches swapped axes
+    const MeshData mesh = buildExitMarkerMesh(exit);
+    REQUIRE(faceCount(mesh) == 1);
+    checkWinding(mesh);
+
+    glm::vec3 low = mesh.vertices[0].position;
+    glm::vec3 high = low;
+    for (const Vertex& v : mesh.vertices) {
+        low = glm::min(low, v.position);
+        high = glm::max(high, v.position);
+        CHECK(v.normal.y == doctest::Approx(1.0f));
+    }
+    CHECK(low.x == 3.0f);
+    CHECK(high.x == 4.0f);
+    CHECK(low.z == 1.0f);
+    CHECK(high.z == 2.0f);
+    CHECK(low.y > 0.0f);           // above the floor: no z-fighting
+    CHECK(low.y == high.y);        // flat
+    CHECK(low.y < 0.05f);          // and too low to trip over
+}
+
 TEST_CASE("parseMaze rejects ragged rows")
 {
     CHECK_THROWS_AS(parseMaze({ "###", "##" }), std::invalid_argument);

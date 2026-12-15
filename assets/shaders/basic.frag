@@ -6,6 +6,7 @@
 
   uniform vec3 uLightPosition;   // world space; the torch is held at the camera
   uniform sampler2D uTexture;    // the colour of the surface in full light
+  uniform vec3 uEmission;        // light the surface gives off itself (the exit); 0 for everything else
   uniform vec3 uFogColor;        // must equal the clear colour, so far walls melt into the background
 
   out vec4 fragColor;
@@ -30,6 +31,10 @@
 
       vec3 surfaceColor = texture(uTexture, vUV).rgb;
       vec3 color = surfaceColor * (kAmbient + kTorchStrength * diffuse * attenuation);
+
+      // Glow is added, not multiplied: it is a light of its own, so it shows even where the
+      // torch doesn't reach. Fog still covers it, because the fog is in front of it.
+      color += uEmission;
 
       // Exponential-squared fog: 1 = no fog, 0 = only fog.
       // The torch is at the eye, so dist is also the distance from the viewer.
