@@ -129,6 +129,22 @@ TEST_CASE("every triangle is counter-clockwise seen from its normal side")
     checkWinding(buildCeilingMesh(maze));
 }
 
+TEST_CASE("UVs are in world units, so a texture repeats once per cell")
+{
+    const MeshData walls = buildWallMesh(parseMaze({ "...", ".#.", "..." }), 2.5f);
+    REQUIRE(!walls.vertices.empty());
+    for (const Vertex& v : walls.vertices) {
+        CHECK(v.uv.y == doctest::Approx(v.position.y));   // v grows upwards: images are not upside down
+        CHECK((v.uv.x == 0.0f || v.uv.x == 1.0f));        // one wall face is one cell wide
+    }
+
+    for (const MeshData& mesh : { buildFloorMesh(Maze(5, 3)), buildCeilingMesh(Maze(5, 3)) }) {
+        glm::vec2 high{ 0.0f };
+        for (const Vertex& v : mesh.vertices) high = glm::max(high, v.uv);
+        CHECK(high == glm::vec2{ 5.0f, 3.0f });
+    }
+}
+
 TEST_CASE("parseMaze rejects ragged rows")
 {
     CHECK_THROWS_AS(parseMaze({ "###", "##" }), std::invalid_argument);

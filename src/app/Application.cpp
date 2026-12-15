@@ -28,10 +28,7 @@ namespace maze {
         constexpr float kEyeHeight = 0.5f;
         constexpr float kPlayerRadius = 0.2f;   // must be well above the camera's near plane (0.05)
 
-        // Base colour of each mesh, as it looks in full light.
-        constexpr glm::vec3 kWallColor{ 0.75f, 0.45f, 0.30f };      // brick
-        constexpr glm::vec3 kFloorColor{ 0.45f, 0.42f, 0.38f };     // stone
-        constexpr glm::vec3 kCeilingColor{ 0.30f, 0.32f, 0.40f };   // cold, darker stone
+        constexpr int kTextureUnit = 0;   // one texture per draw call, so one unit is enough
 
         // The colour of thick fog, and of the background where nothing is drawn.
         // One constant for both, so there is no visible edge between them.
@@ -85,6 +82,9 @@ namespace maze {
         : m_window(1280, 720, "Maze3D")
         , m_input(m_window.handle())
         , m_shader(assetPath("shaders/basic.vert"), assetPath("shaders/basic.frag"))
+        , m_wallTexture(assetPath("textures/wall.jpg"))
+        , m_floorTexture(assetPath("textures/floor.jpg"))
+        , m_ceilingTexture(assetPath("textures/ceiling.jpg"))
         , m_maze(createMaze(mazeConfig))
         , m_exit(findFarthestCell(m_maze, kStartRoom))
         , m_walls(buildWallMesh(m_maze, kWallHeight))
@@ -164,12 +164,14 @@ namespace maze {
         m_shader.setVec3("uLightPosition", m_camera.position);   // the player carries the torch
         m_shader.setVec3("uFogColor", kFogColor);
 
-        // A uniform keeps its value until it is set again, so each colour goes before its draw.
-        m_shader.setVec3("uBaseColor", kWallColor);
+        m_shader.setInt("uTexture", kTextureUnit);
+
+        // A texture stays bound until another one replaces it, so each bind goes before its draw.
+        m_wallTexture.bind(kTextureUnit);
         m_walls.draw();
-        m_shader.setVec3("uBaseColor", kFloorColor);
+        m_floorTexture.bind(kTextureUnit);
         m_floor.draw();
-        m_shader.setVec3("uBaseColor", kCeilingColor);
+        m_ceilingTexture.bind(kTextureUnit);
         m_ceiling.draw();
     }
 

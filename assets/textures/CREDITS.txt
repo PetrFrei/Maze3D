@@ -1,0 +1,5 @@
+All textures are from https://ambientcg.com, licensed CC0 1.0 (public domain).
+
+wall.jpg      Bricks059        (1K, colour map)
+floor.jpg     PavingStones070  (1K, colour map)
+ceiling.jpg   Rock030          (1K, colour map)

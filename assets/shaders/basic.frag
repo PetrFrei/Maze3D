@@ -2,15 +2,16 @@
 
   in vec3 vNormal;
   in vec3 vWorldPosition;
+  in vec2 vUV;
 
   uniform vec3 uLightPosition;   // world space; the torch is held at the camera
-  uniform vec3 uBaseColor;       // the colour of this mesh in full light
+  uniform sampler2D uTexture;    // the colour of the surface in full light
   uniform vec3 uFogColor;        // must equal the clear colour, so far walls melt into the background
 
   out vec4 fragColor;
 
   const float kAmbient = 0.06;          // light that reaches everything, so nothing is pure black
-  const float kTorchStrength = 1.3;         // low enough that the closest wall stays below 1.0
+  const float kTorchStrength = 1.3;         // higher would cut off more of the bright spots at 1.0 (close up, pale mortar already is)
   const float kLinearFalloff = 0.35;
   const float kQuadraticFalloff = 0.15;
   const float kFogDensity = 0.02;       // about 70% of the colour is left at 5 squares, 4% at 15
@@ -27,7 +28,8 @@
       // The 1.0 keeps it finite close up, where a plain 1 / dist^2 would explode.
       float attenuation = 1.0 / (1.0 + kLinearFalloff * dist + kQuadraticFalloff * dist * dist);
 
-      vec3 color = uBaseColor * (kAmbient + kTorchStrength * diffuse * attenuation);
+      vec3 surfaceColor = texture(uTexture, vUV).rgb;
+      vec3 color = surfaceColor * (kAmbient + kTorchStrength * diffuse * attenuation);
 
       // Exponential-squared fog: 1 = no fog, 0 = only fog.
       // The torch is at the eye, so dist is also the distance from the viewer.

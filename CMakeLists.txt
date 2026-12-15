@@ -36,6 +36,7 @@ add_executable(maze_explorer
     src/app/Window.cpp
     src/render/Shader.cpp
     src/render/Mesh.cpp
+    src/render/Texture.cpp
     src/world/Camera.cpp
     src/geometry/Primitives.cpp
     src/app/Input.cpp
@@ -46,6 +47,7 @@ target_link_libraries(maze_explorer PRIVATE
     maze_warnings
     glfw
     libglew_static
+    stb_image
     glm::glm
     OpenGL::GL)
 target_compile_definitions(maze_explorer PRIVATE

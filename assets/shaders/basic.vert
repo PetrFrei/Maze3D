@@ -9,11 +9,13 @@
 
   out vec3 vNormal;
   out vec3 vWorldPosition;
+  out vec2 vUV;
 
   void main()
   {
       vec4 worldPosition = uModel * vec4(aPosition, 1.0);
       vWorldPosition = worldPosition.xyz;
       vNormal = mat3(uModel) * aNormal;
+      vUV = aUV;
       gl_Position = uViewProjection * worldPosition;
   }

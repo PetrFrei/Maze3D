@@ -36,6 +36,16 @@ FetchContent_Declare(glew
 
 FetchContent_MakeAvailable(glfw glm glew)
 
+# --- stb_image: JPG/PNG decoding ------------------------------------------------
+# stb has no releases and no CMakeLists.txt, so we pin a commit and define the target
+# ourselves. It is a separate library so that our warning flags do not apply to it.
+FetchContent_Declare(stb
+    URL https://github.com/nothings/stb/archive/1da9ade1e66195252114f5da497f244704a6c58d.tar.gz
+    DOWNLOAD_EXTRACT_TIMESTAMP TRUE)
+FetchContent_MakeAvailable(stb)
+add_library(stb_image STATIC ${CMAKE_CURRENT_SOURCE_DIR}/third_party/stb_image.cpp)
+target_include_directories(stb_image SYSTEM PUBLIC ${stb_SOURCE_DIR})
+
 find_package(OpenGL REQUIRED)
 
 # --- doctest: unit tests --------------------------------------------------------
