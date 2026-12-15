@@ -116,4 +116,26 @@ namespace maze {
         return mesh;
     }
 
+    MeshData buildMinimapWallMesh(const Maze& maze)
+    {
+        MeshData mesh;
+        for (int y = 0; y < maze.height(); ++y) {
+            int x = 0;
+            while (x < maze.width()) {
+                if (!maze.isWall({ x, y })) {
+                    ++x;
+                    continue;
+                }
+                const int runStart = x;
+                while (x < maze.width() && maze.isWall({ x, y })) {
+                    ++x;                                  // x stops on the first floor square, or the edge
+                }
+                const float runLength = static_cast<float>(x - runStart);
+                appendQuad(mesh, { static_cast<float>(runStart), static_cast<float>(y), 0.0f },
+                           { runLength, 0.0f, 0.0f }, { 0.0f, 1.0f, 0.0f });
+            }
+        }
+        return mesh;
+    }
+
 } // namespace maze

@@ -38,6 +38,7 @@ add_executable(maze_explorer
     src/render/Shader.cpp
     src/render/Mesh.cpp
     src/render/Texture.cpp
+    src/render/Minimap.cpp
     src/world/Camera.cpp
     src/geometry/Primitives.cpp
     src/app/Input.cpp

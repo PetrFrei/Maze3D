@@ -107,8 +107,9 @@ namespace maze {
         Mesh floor(buildFloorMesh(maze));
         Mesh ceiling(buildCeilingMesh(maze, kWallHeight));
         Mesh exitMarker(buildExitMarkerMesh(exit));
+        Minimap minimap(maze, exit);
         return Level{ std::move(maze), exit, std::move(walls), std::move(floor),
-                      std::move(ceiling), std::move(exitMarker) };
+                      std::move(ceiling), std::move(exitMarker), std::move(minimap) };
     }
 
     Application::Application(const MazeConfig& mazeConfig)
@@ -119,7 +120,7 @@ namespace maze {
         , m_wallTexture(assetPath("textures/wall.jpg"))
         , m_floorTexture(assetPath("textures/floor.jpg"))
         , m_ceilingTexture(assetPath("textures/ceiling.jpg"))
-        , m_screenQuad(makeScreenQuad())
+        , m_screenQuad(makeQuad())
         , m_mazeConfig(mazeConfig)
         , m_level(buildLevel(m_mazeConfig))
         , m_camera(createCamera(m_level.maze, kStartRoom))
@@ -157,6 +158,14 @@ namespace maze {
         if (m_input.isKeyDown(GLFW_KEY_ESCAPE)) {
             m_window.requestClose();
         }
+
+        // M toggles the map. Only on the frame the key goes down: checking "is it down" alone
+        // would flip it every frame for as long as the key is held.
+        const bool minimapKeyDown = m_input.isKeyDown(GLFW_KEY_M);
+        if (minimapKeyDown && !m_minimapKeyWasDown) {
+            m_showMinimap = !m_showMinimap;
+        }
+        m_minimapKeyWasDown = minimapKeyDown;
 
         // --- Look ---
         const glm::vec2 d = m_input.mouseDelta() * kMouseSensitivity;
@@ -230,6 +239,12 @@ namespace maze {
         m_shader.setVec3("uEmission", kExitGlow * pulse);
         m_level.exitMarker.draw();
 
+        if (m_showMinimap) {
+            m_level.minimap.draw(m_overlayShader, framebufferWidth, framebufferHeight,
+                                 { m_camera.position.x, m_camera.position.z }, m_camera.yawDeg);
+        }
+
+        // Last, so the fade covers the map too.
         const float coverage = m_transition.coverage();
         if (coverage > 0.0f) {
             renderOverlay(coverage);
@@ -246,6 +261,7 @@ namespace maze {
         glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 
         m_overlayShader.use();
+        m_overlayShader.setMat4("uTransform", glm::mat4{ 1.0f });   // the quad is already in NDC
         m_overlayShader.setVec3("uColor", kFadeColor);
         m_overlayShader.setFloat("uAlpha", coverage);
         m_screenQuad.draw();

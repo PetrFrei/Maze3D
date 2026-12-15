@@ -23,4 +23,9 @@ namespace maze {
     /// floor's texture continues across it without a seam.
     [[nodiscard]] MeshData buildExitMarkerMesh(GridPos exit);
 
+    /// The walls for the minimap: flat in the XY plane at z = 0, one unit per square,
+    /// x = grid x and y = grid y (world z). Each unbroken run of wall squares in a row is
+    /// ONE quad, so a long wall costs 4 vertices instead of 4 per square.
+    [[nodiscard]] MeshData buildMinimapWallMesh(const Maze& maze);
+
 } // namespace maze

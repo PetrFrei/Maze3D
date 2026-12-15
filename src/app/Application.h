@@ -3,6 +3,7 @@
 #include "app/Input.h"
 #include "app/Window.h"
 #include "render/Mesh.h"
+#include "render/Minimap.h"
 #include "render/Shader.h"
 #include "render/Texture.h"
 #include "world/Camera.h"
@@ -39,6 +40,7 @@ namespace maze{
             Mesh    floor;
             Mesh    ceiling;
             Mesh    exitMarker;
+            Minimap minimap;
         };
         static Level buildLevel(const MazeConfig& config);
 
@@ -59,6 +61,8 @@ namespace maze{
         Level  m_level;     // GPU objects inside: after m_window. Built from m_mazeConfig
         Camera m_camera;    // placed in m_level.maze, so it comes after it
         ExitTransition m_transition;   // plain data: order doesn't matter
+        bool m_showMinimap = true;
+        bool m_minimapKeyWasDown = false;   // to act on the press of M, not on holding it
     };
 
 } // namespace maze

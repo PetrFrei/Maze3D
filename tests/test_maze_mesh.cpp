@@ -7,6 +7,8 @@
 #include <glm/geometric.hpp>
 #include <cmath>
 #include <stdexcept>
+#include <utility>
+#include <vector>
 
 using namespace maze;
 
@@ -166,6 +168,41 @@ TEST_CASE("the exit marker covers the exit square, just above the floor, facing 
     CHECK(low.y > 0.0f);           // above the floor: no z-fighting
     CHECK(low.y == high.y);        // flat
     CHECK(low.y < 0.05f);          // and too low to trip over
+}
+
+TEST_CASE("the minimap covers exactly the wall squares, one quad per run in a row")
+{
+    const Maze maze = parseMaze({ "#####",     // one run
+                                  "#.#.#",     // three runs
+                                  "##..#" });  // two runs (5 x 3: catches swapped axes)
+    const MeshData mesh = buildMinimapWallMesh(maze);
+    CHECK(faceCount(mesh) == 6);
+
+    // Each quad's bounding box; all of them lie flat at z = 0.
+    std::vector<std::pair<glm::vec3, glm::vec3>> boxes;
+    for (std::size_t f = 0; f < mesh.vertices.size(); f += kVertsPerFace) {
+        glm::vec3 low = mesh.vertices[f].position;
+        glm::vec3 high = low;
+        for (std::size_t i = 0; i < kVertsPerFace; ++i) {
+            low = glm::min(low, mesh.vertices[f + i].position);
+            high = glm::max(high, mesh.vertices[f + i].position);
+        }
+        CHECK(low.z == 0.0f);
+        CHECK(high.z == 0.0f);
+        boxes.emplace_back(low, high);
+    }
+
+    // The centre of a square is inside some quad exactly when the square is a wall.
+    for (int y = 0; y < maze.height(); ++y) {
+        for (int x = 0; x < maze.width(); ++x) {
+            const float cx = static_cast<float>(x) + 0.5f;
+            const float cy = static_cast<float>(y) + 0.5f;
+            const bool covered = std::any_of(boxes.begin(), boxes.end(), [&](const auto& box) {
+                return cx > box.first.x && cx < box.second.x && cy > box.first.y && cy < box.second.y;
+            });
+            CHECK(covered == maze.isWall({ x, y }));
+        }
+    }
 }
 
 TEST_CASE("parseMaze rejects ragged rows")
